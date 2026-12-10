@@ -1,0 +1,12 @@
+/target
+/Cargo.lock.bak
+*.o
+*.ko
+*.mod
+*.mod.c
+*.cmd
+*.a
+modules.order
+Module.symvers
+.module-common.o
+compile_commands.json
