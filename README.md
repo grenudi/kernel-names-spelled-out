@@ -17,21 +17,48 @@ finding is composed in one-research and the walleye lane has run the spelled-out
 | `driver/abbreviated/` | The driver as it stands in linux-phone-oco/linux, byte for byte, and its out-of-tree Kbuild |
 | `driver/spelled-out/` | The same driver with its own names spelled out; the names other code depends on are kept |
 | `src/lib.rs` | A module's machine image without its own names: loaded sections, their bytes and relocations |
-| `tests/identical_machine_code.rs` | Builds both and holds them equal |
+| `src/frame.rs` | The naming frame, its check, and the table of every rename |
+| `src/bin/spell-out-names.rs` | Makes `driver/spelled-out/` from `driver/abbreviated/` with clang-refactor (`spell-out-names now`) |
+| `tests/identical_machine_code.rs` | Builds both and holds them equal; holds the abbreviated build equal to the module proven-4 ships |
+| `tests/the_frame.rs` | Holds every spelled-out name to the frame |
+| `tests/on_the_phone.rs` | Fails until a phone run's /proc/kallsyms shows the spelled-out module loaded |
 
 The kernel files keep their GPL-2.0 SPDX lines; the rest of this repository is 0BSD (LICENSE).
 
 ## Building and testing
 
-The test builds both modules against a kernel tree at the proven kernel's tag, configured with that kernel's
-config and prepared for out-of-tree modules, with clang (LLVM=1), as the proven kernel was built:
+The tests build both modules against a kernel tree at the proven kernel's tag, configured with that kernel's
+config and its modules built (for Module.symvers), with clang (LLVM=1), as the proven kernel was built:
 
 ```bash
 KT=~/.cache/agent-build/kernel-names-spelled-out/linux-proven-4
 git -C ~/Projects/linux-phone-oco/linux archive int/walleye/proven/v7.3/4 | tar -x -C "$KT"
 cp ~/Projects/walleye-build/proven-4/kernel.config "$KT/.config"
-make -C "$KT" ARCH=arm64 LLVM=1 olddefconfig modules_prepare
-KERNEL_TREE="$KT" cargo test
+make -C "$KT" ARCH=arm64 LLVM=1 olddefconfig
+make -C "$KT" ARCH=arm64 LLVM=1 -j"$(nproc)" Image modules
+```
+
+The shipped module, out of proven-4's ramdisk:
+
+```bash
+xzcat ~/Projects/walleye-build/proven-4/parts/ramdisk | cpio -id --quiet '*panel-samsung-s6e3fa5.ko'
+```
+
+```bash
+KERNEL_TREE="$KT" SHIPPED_MODULE="$PWD/lib/modules/7.3.0-proven-4/kernel/drivers/gpu/drm/panel/panel-samsung-s6e3fa5.ko" cargo test --test identical_machine_code --test the_frame
+```
+
+## For the phone
+
+The module the phone loads is built inside the kernel's tree, as proven-4's own was, so that modpost marks it
+`intree=Y` like every other module of that boot: the spelled-out source put in place of the tree's
+`drivers/gpu/drm/panel/panel-samsung-s6e3fa5.c`, `make ... modules` again (only that module is rebuilt), the
+`.ko` taken, the tree's file put back. That `.ko` goes in place of the one in a copy of proven-4's ramdisk, for
+one boot from RAM; the image on the phone is not touched, so the next boot is proven-4 as it was. A copy of that
+boot's /proc/kallsyms answers `tests/on_the_phone.rs`:
+
+```bash
+PHONE_RUN_KALLSYMS=/path/to/kallsyms cargo test --test on_the_phone
 ```
 
 ## The measures, fixed before the rename
