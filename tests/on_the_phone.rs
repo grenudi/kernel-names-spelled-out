@@ -2,6 +2,9 @@
 //! run. It reads a copy of that run's /proc/kallsyms (named by PHONE_RUN_KALLSYMS, kept by the walleye
 //! lane), which lists a loaded module's own functions by name with the module's name beside them. That
 //! the panel was bound and the display came up is the walleye lane's own check, display-boot-clean.
+//!
+//! Not run: the author called the phone run off on 2026-12-10 ("ok, no need for the phone run"); the
+//! test is kept as written, ignored.
 
 use std::path::PathBuf;
 
@@ -12,6 +15,7 @@ const SPELLED_OUT_BIND: &str = "c_ssp_btd__callback__samsung_s6e3fa5_panel__bind
 const ABBREVIATED_BIND: &str = "s6e3fa5_probe";
 
 #[test]
+#[ignore = "not run: the author called the phone run off on 2026-12-10"]
 fn the_phone_ran_the_spelled_out_module() {
     let kallsyms = std::env::var_os("PHONE_RUN_KALLSYMS").map(PathBuf::from).expect(
         "PHONE_RUN_KALLSYMS names a copy of /proc/kallsyms from a run with the spelled-out module loaded (backlog kns-phone-one-boot)",

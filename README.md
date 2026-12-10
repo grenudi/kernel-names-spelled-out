@@ -8,7 +8,7 @@ subject `kernel-names-spelled-out`; the finding, the frame and the decision are 
 (`tad q about --subject kernel-names-spelled-out` in grenudi/one-research).
 
 **Owner**: grenudi/one-research's owner, `b-or-o--builder--one-research--owner`. **End**: archived when the
-finding is composed in one-research and the walleye lane has run the spelled-out module once on the phone.
+finding is composed in one-research (the phone run was called off, see the end).
 
 ## The parts
 
@@ -21,7 +21,7 @@ finding is composed in one-research and the walleye lane has run the spelled-out
 | `src/bin/spell-out-names.rs` | Makes `driver/spelled-out/` from `driver/abbreviated/` with clang-refactor (`spell-out-names now`) |
 | `tests/identical_machine_code.rs` | Builds both and holds them equal; holds the abbreviated build equal to the module proven-4 ships |
 | `tests/the_frame.rs` | Holds every spelled-out name to the frame |
-| `tests/on_the_phone.rs` | Fails until a phone run's /proc/kallsyms shows the spelled-out module loaded |
+| `tests/on_the_phone.rs` | The phone run's test, not run: the run was called off (ignored) |
 
 The kernel files keep their GPL-2.0 SPDX lines; the rest of this repository is 0BSD (LICENSE).
 
@@ -30,8 +30,11 @@ The kernel files keep their GPL-2.0 SPDX lines; the rest of this repository is 0
 The tests build both modules against a kernel tree at the proven kernel's tag, configured with that kernel's
 config and its modules built (for Module.symvers), with clang (LLVM=1), as the proven kernel was built:
 
+The tree is made fresh wherever there is room (the full build takes about 9 GB; the one these tests ran
+against on 2026-12-10 is removed):
+
 ```bash
-KT=~/.cache/agent-build/kernel-names-spelled-out/linux-proven-4
+KT=/path/to/an/empty/folder
 git -C ~/Projects/linux-phone-oco/linux archive int/walleye/proven/v7.3/4 | tar -x -C "$KT"
 cp ~/Projects/walleye-build/proven-4/kernel.config "$KT/.config"
 make -C "$KT" ARCH=arm64 LLVM=1 olddefconfig
@@ -48,18 +51,13 @@ xzcat ~/Projects/walleye-build/proven-4/parts/ramdisk | cpio -id --quiet '*panel
 KERNEL_TREE="$KT" SHIPPED_MODULE="$PWD/lib/modules/7.3.0-proven-4/kernel/drivers/gpu/drm/panel/panel-samsung-s6e3fa5.ko" cargo test --test identical_machine_code --test the_frame
 ```
 
-## For the phone
+## The phone run, not run
 
-The module the phone loads is built inside the kernel's tree, as proven-4's own was, so that modpost marks it
-`intree=Y` like every other module of that boot: the spelled-out source put in place of the tree's
-`drivers/gpu/drm/panel/panel-samsung-s6e3fa5.c`, `make ... modules` again (only that module is rebuilt), the
-`.ko` taken, the tree's file put back. That `.ko` goes in place of the one in a copy of proven-4's ramdisk, for
-one boot from RAM; the image on the phone is not touched, so the next boot is proven-4 as it was. A copy of that
-boot's /proc/kallsyms answers `tests/on_the_phone.rs`:
-
-```bash
-PHONE_RUN_KALLSYMS=/path/to/kallsyms cargo test --test on_the_phone
-```
+The run on the Pixel 2 was planned and then called off by the author on 2026-12-10 ("ok, no need for the phone
+run"): the experiment ends with the proof on the host. `tests/on_the_phone.rs` stays as it was written - the
+test that run would have answered, from a copy of the boot's /proc/kallsyms - and is marked ignored, not run.
+The plan it belonged to: the spelled-out module built inside the kernel's tree, as proven-4's own modules were
+(so that modpost marks it `intree=Y`), swapped into a copy of proven-4's ramdisk for one boot from RAM.
 
 ## The measures, fixed before the rename
 
