@@ -7,21 +7,36 @@
 //! later part's words, the parts' initials joined by `_`; an abbreviation from a standard or a datasheet
 //! (DSI, DRM, GPIO) is spelled out in the words and so comes back as the initials; a part number
 //! (s6e3fa5) is the datasheet's own name, kept whole as one word. KIND is one word of a closed list.
+//!
+//! The groups are short answers to three of the eleven questions every thing answers (one-research,
+//! decision 2026-12-10-a-name-answers-what-whose-why): KIND to "What are you?", grouped under the thing's
+//! nature; DOMAIN to "Who answers for you?"; PURPOSE to "Why are you here?". The other questions are
+//! answered by the compiler, the history and the tests, not by the name.
 
-/// The kinds a name may say, each with what it means.
-pub const KINDS: &[(&str, &str)] = &[
-    ("record", "a structure type"),
-    ("callback", "a function the kernel calls, through a table or registration this driver hands it"),
-    ("step", "a function only this driver calls"),
-    ("conversion", "a function that finds one object from another"),
-    ("table", "a constant table handed to the kernel"),
-    ("constant", "a constant value"),
-    ("registration", "the driver handed to its bus"),
-    ("object", "a kernel object, embedded or pointed to"),
-    ("array", "several values of one kind side by side"),
-    ("context", "state carried across several calls"),
-    ("error_code", "zero or a negative errno"),
-    ("level", "a quantity on a scale with no unit"),
+/// A nature of thing a name in a driver can have: four of the seven (actor, place and a wish written
+/// down are not natures a driver's names take).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Nature {
+    ThingThatRuns,
+    ThingAtRest,
+    ThingThatArrives,
+    Evidence,
+}
+
+/// The kinds a name may say, each with its nature and what it means.
+pub const KINDS: &[(&str, Nature, &str)] = &[
+    ("callback", Nature::ThingThatRuns, "a function the kernel calls, through a table or registration this driver hands it"),
+    ("step", Nature::ThingThatRuns, "a function only this driver calls"),
+    ("conversion", Nature::ThingThatRuns, "a function that finds one object from another"),
+    ("record", Nature::ThingAtRest, "a structure type"),
+    ("table", Nature::ThingAtRest, "a constant table handed to the kernel"),
+    ("constant", Nature::ThingAtRest, "a constant value"),
+    ("registration", Nature::ThingAtRest, "the driver handed to its bus"),
+    ("array", Nature::ThingAtRest, "several values of one kind side by side"),
+    ("object", Nature::ThingThatArrives, "a kernel object, embedded or pointed to"),
+    ("context", Nature::ThingThatArrives, "state carried across several calls"),
+    ("error_code", Nature::Evidence, "zero or a negative errno"),
+    ("level", Nature::Evidence, "a quantity on a scale with no unit"),
 ];
 
 /// The domain of every file-scope name of the driver.
@@ -116,7 +131,7 @@ pub fn frame_broken_by(name: &str) -> Option<String> {
         return Some(format!("{name}: {} parts, not ABBR__KIND__PURPOSE or ABBR__KIND__DOMAIN__PURPOSE", parts.len()));
     }
     let (abbreviation, spelled_parts) = (parts[0], &parts[1..]);
-    if !KINDS.iter().any(|(kind, _)| *kind == spelled_parts[0]) {
+    if !KINDS.iter().any(|(kind, _, _)| *kind == spelled_parts[0]) {
         return Some(format!("{name}: {} is not a kind of the frame", spelled_parts[0]));
     }
     if parts.len() == 4 && spelled_parts[1] != DRIVER_DOMAIN {

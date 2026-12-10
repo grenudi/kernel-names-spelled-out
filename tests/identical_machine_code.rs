@@ -64,6 +64,45 @@ fn the_spelled_out_driver_is_the_same_machine_code_as_the_abbreviated_one() {
     assert_eq!(first_difference(&abbreviated, &spelled_out), None);
 }
 
+/// The module the proven kernel ships, taken out of its ramdisk, named by SHIPPED_MODULE: the
+/// abbreviated build here is the same machine code, so this build stands for what the phone runs. The one
+/// difference an out-of-tree build makes is said, not ignored: modpost writes `intree=Y` only into a
+/// module built inside the kernel's tree.
+#[test]
+fn the_abbreviated_build_is_the_module_the_proven_kernel_ships() {
+    let shipped = std::env::var_os("SHIPPED_MODULE").map(PathBuf::from).expect(
+        "SHIPPED_MODULE names panel-samsung-s6e3fa5.ko taken out of the proven kernel's ramdisk (see README.md)",
+    );
+    let kernel_tree = kernel_tree();
+    assert!(
+        kernel_tree.join("Module.symvers").is_file(),
+        "{}: no Module.symvers - build the kernel's modules there first, or modpost cannot say what the module depends on",
+        kernel_tree.display()
+    );
+    let abbreviated = build_module(&kernel_tree, &repository().join("driver/abbreviated"));
+    let mut built_here = read_machine_image(&abbreviated).unwrap();
+    let mut shipped = read_machine_image(&shipped).unwrap();
+
+    let mut modinfo_built_here = module_information(built_here.loaded_sections.remove(".modinfo"));
+    modinfo_built_here.push("intree=Y".to_string());
+    modinfo_built_here.sort();
+    let mut modinfo_shipped = module_information(shipped.loaded_sections.remove(".modinfo"));
+    modinfo_shipped.sort();
+    assert_eq!(modinfo_built_here, modinfo_shipped);
+    assert_eq!(first_difference(&built_here, &shipped), None);
+}
+
+/// The `key=value` entries of a module's .modinfo section.
+fn module_information(section: Option<kernel_names_spelled_out::LoadedSection>) -> Vec<String> {
+    let section = section.expect("a module has a .modinfo section");
+    section
+        .bytes
+        .split(|byte| *byte == 0)
+        .filter(|entry| !entry.is_empty())
+        .map(|entry| String::from_utf8_lossy(entry).into_owned())
+        .collect()
+}
+
 #[test]
 fn a_changed_byte_or_relocation_is_found() {
     let kernel_tree = kernel_tree();
