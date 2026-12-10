@@ -100,7 +100,7 @@ fn kbuild_compile_command(abbreviated: &Path) -> Result<String, String> {
 fn write_compilation_database(directory: &Path, command: &str) -> Result<(), String> {
     let entry = serde_json::json!([{
         "directory": directory.display().to_string(),
-        "file": SOURCE,
+        "file": directory.join(SOURCE).display().to_string(),
         "command": command,
     }]);
     let text = serde_json::to_string_pretty(&entry).map_err(|e| e.to_string())?;
@@ -109,6 +109,7 @@ fn write_compilation_database(directory: &Path, command: &str) -> Result<(), Str
 
 fn run_clang_refactor(directory: &Path, arguments: &[String]) -> Result<(), String> {
     let output = Command::new("clang-refactor")
+        .current_dir(directory)
         .arg("local-rename")
         .arg("-i")
         .arg("-p")
